@@ -132,7 +132,7 @@ from the allowlist revokes their access too.
   `components/ui/hero/` — see `CLAUDE.md`)
 - **Supabase**: Postgres + Auth (magic-link email sign-in and Google
   OAuth)
-- **Drizzle ORM** — schema in `lib/db/schema.ts`, 16 migrations in
+- **Drizzle ORM** — schema in `lib/db/schema.ts`, 17 migrations in
   `drizzle/` (0000–0015), including seeded categories/rules and a
   balance-snapshot backfill
 - **Akahu** as the bank-data source
@@ -176,7 +176,7 @@ from the allowlist revokes their access too.
 - `proxy.ts` — gates every page except `/login`, `/auth/callback`,
   `/.well-known` and `/oauth` behind an authenticated + allowlisted
   session
-- `drizzle/` — migrations (16, including seeded categories/rules and
+- `drizzle/` — migrations (17, including seeded categories/rules and
   the balance-snapshot backfill)
 
 ## Setup

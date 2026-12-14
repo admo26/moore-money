@@ -242,14 +242,20 @@ async function computeBalanceTrend(
       capturedOn: accountBalanceSnapshots.capturedOn,
       balance: accountBalanceSnapshots.balance,
       type: accounts.type,
+      removedAt: accounts.removedAt,
     })
     .from(accountBalanceSnapshots)
     .innerJoin(accounts, eq(accountBalanceSnapshots.accountId, accounts.id))
     .orderBy(accountBalanceSnapshots.accountId, accountBalanceSnapshots.capturedOn);
 
   const byAccount = new Map<string, { date: string; balance: number }[]>();
+  // Day an account was removed in Akahu, if it has been. Its balance
+  // counts up to that day and drops out from then on, instead of the last
+  // snapshot being carried forward forever.
+  const removedOn = new Map<string, string>();
   for (const r of rows) {
     if (!includeAccount(r.type)) continue;
+    if (r.removedAt) removedOn.set(r.accountId, r.removedAt.toISOString().slice(0, 10));
     const list = byAccount.get(r.accountId) ?? [];
     list.push({ date: r.capturedOn, balance: Number(r.balance) });
     byAccount.set(r.accountId, list);
@@ -281,6 +287,8 @@ async function computeBalanceTrend(
 
     let netPosition = 0;
     for (const id of accountIds) {
+      const removed = removedOn.get(id);
+      if (removed && cursorKey >= removed) continue;
       const bal = latestBalance.get(id);
       if (bal !== null && bal !== undefined) netPosition += bal;
     }

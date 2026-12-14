@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { accounts, holdings } from "@/lib/db/schema";
 import { AccountCard } from "@/components/account-card";
@@ -15,7 +16,8 @@ import { getHoldingPrices, getUsdToNzdRate } from "@/lib/holdings/prices";
 
 async function loadData() {
   const [accountRows, holdingRows] = await Promise.all([
-    db.select().from(accounts),
+    // Inactive = removed in Akahu; excluded so stale balances leave net worth.
+    db.select().from(accounts).where(eq(accounts.isActive, true)),
     db.select().from(holdings),
   ]);
   return { accountRows, holdingRows };
