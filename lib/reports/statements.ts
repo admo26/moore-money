@@ -72,9 +72,11 @@ function previousDay(dateStr: string): string {
 
 /**
  * Net cash (non-investment accounts) as of `dateStr`, using each account's
- * most recent balance snapshot on or before that date. Returns null if no
- * account has a snapshot that old yet, rather than pretending the balance
- * was zero.
+ * most recent balance snapshot on or before that date. Accounts removed
+ * in Akahu count before their removal day and drop out from then on
+ * (matching computeBalanceTrend), so a stale final balance isn't carried
+ * into later closing balances. Returns null if no account has a snapshot
+ * that old yet, rather than pretending the balance was zero.
  */
 async function netCashAsOf(dateStr: string): Promise<number | null> {
   const investmentTypes = [...INVESTMENT_ACCOUNT_TYPES];
@@ -86,6 +88,7 @@ async function netCashAsOf(dateStr: string): Promise<number | null> {
       from ${accountBalanceSnapshots} s
       join ${accounts} a on a.id = s.account_id
       where s.captured_on <= ${dateStr}
+        and (a.removed_at is null or (a.removed_at at time zone 'UTC')::date > ${dateStr}::date)
         and upper(a.type) not in (${sql.join(
           investmentTypes.map((t) => sql`${t}`),
           sql`, `

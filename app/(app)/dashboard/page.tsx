@@ -18,8 +18,8 @@ import { ErrorBanner } from "@/components/ui/error-banner";
 import { Money } from "@/components/ui/money";
 import { StaggerGrid } from "@/components/ui/motion/stagger-grid";
 import { formatMoney } from "@/lib/format";
-import { db } from "@/lib/db";
-import { accounts as accountsTable, type Account } from "@/lib/db/schema";
+import type { Account } from "@/lib/db/schema";
+import { listAccounts } from "@/lib/queries/accounts";
 import {
   getAccountSparklines,
   getCategorySpend,
@@ -73,7 +73,7 @@ export default async function DashboardPage({
         getCategorySpend(spendDays),
         getCategoryTrends(trendMonths),
         getNetCashTrend(netCashDays),
-        db.select().from(accountsTable),
+        listAccounts(),
         getAccountSparklines(),
       ]);
   } catch (err) {
