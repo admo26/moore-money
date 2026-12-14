@@ -11,6 +11,10 @@ const PUBLIC_PATHS = [
   // after sign-in instead of landing on a bare /login.
   "/.well-known",
   "/oauth",
+  // Browsers fetch the web app manifest without credentials, so it must be
+  // reachable unauthenticated or the installed-app icon/name won't load.
+  // (The icon PNGs themselves are already excluded by the matcher below.)
+  "/manifest.webmanifest",
 ];
 
 export async function proxy(request: NextRequest) {
