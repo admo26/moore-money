@@ -26,6 +26,12 @@ export const accounts = pgTable("accounts", {
   currentBalance: numeric("current_balance", { precision: 14, scale: 2 }),
   availableBalance: numeric("available_balance", { precision: 14, scale: 2 }),
   lastRefreshed: timestamp("last_refreshed", { withTimezone: true }),
+  // False once Akahu stops returning the account (removed/disconnected
+  // there). Inactive accounts are hidden from dashboard/net worth/MCP but
+  // their transactions and snapshots are kept for history. Reactivated
+  // automatically if Akahu returns the account again.
+  isActive: boolean("is_active").notNull().default(true),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
   raw: jsonb("raw"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

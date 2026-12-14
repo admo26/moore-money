@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { accountBalanceSnapshots, accounts, syncRuns, transactions } from "@/lib/db/schema";
 import { categorizeUncategorized } from "@/lib/categorization";
@@ -27,6 +27,8 @@ function accountRow(a: AkahuAccount) {
     currentBalance: toNumericString(a.balance?.current),
     availableBalance: toNumericString(a.balance?.available),
     lastRefreshed: a.refreshed?.balance ? new Date(a.refreshed.balance) : null,
+    isActive: true,
+    removedAt: null,
     raw: a,
     updatedAt: new Date(),
   };
@@ -106,10 +108,39 @@ export async function runSync(): Promise<SyncResult> {
             currentBalance: sql`excluded.current_balance`,
             availableBalance: sql`excluded.available_balance`,
             lastRefreshed: sql`excluded.last_refreshed`,
+            // Returning from Akahu means the account is connected again,
+            // so reactivate it if a previous sync had marked it removed.
+            isActive: sql`excluded.is_active`,
+            removedAt: sql`excluded.removed_at`,
             raw: sql`excluded.raw`,
             updatedAt: sql`excluded.updated_at`,
           },
         });
+    }
+
+    // Accounts Akahu no longer returns were removed/disconnected there.
+    // Mark them inactive so they drop out of the dashboard, net worth and
+    // MCP account list, while keeping their transactions/snapshots for
+    // history. Guarded: only when Akahu returned at least one account, so
+    // an empty/failed response can never hide everything (a throw above
+    // skips this entirely). Only Akahu-sourced rows are touched — those
+    // carry the raw Akahu payload — so any future manual/imported account
+    // is never deactivated here. removedAt is set only on the transition
+    // (isActive is still true), not bumped on every later sync.
+    if (akahuAccounts.length > 0) {
+      await db
+        .update(accounts)
+        .set({ isActive: false, removedAt: startedAt, updatedAt: startedAt })
+        .where(
+          and(
+            eq(accounts.isActive, true),
+            isNotNull(accounts.raw),
+            notInArray(
+              accounts.id,
+              akahuAccounts.map((a) => a._id)
+            )
+          )
+        );
     }
 
     // One balance snapshot per account per day, for every account type —
