@@ -194,7 +194,14 @@ export async function getAccountSparklines(days = 14): Promise<Map<string, Accou
       balance: accountBalanceSnapshots.balance,
     })
     .from(accountBalanceSnapshots)
-    .where(gte(accountBalanceSnapshots.capturedOn, sinceKey))
+    .innerJoin(accounts, eq(accountBalanceSnapshots.accountId, accounts.id))
+    .where(
+      and(
+        gte(accountBalanceSnapshots.capturedOn, sinceKey),
+        // Widget shows current accounts only; removed ones are inactive.
+        eq(accounts.isActive, true)
+      )
+    )
     .orderBy(accountBalanceSnapshots.accountId, accountBalanceSnapshots.capturedOn);
 
   const byAccount = new Map<string, AccountSparkline>();
