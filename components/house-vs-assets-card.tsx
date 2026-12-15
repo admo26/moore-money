@@ -145,28 +145,66 @@ export function HouseVsAssetsCard({
                 </p>
               </>
             )}
-            <dl className="space-y-1 text-sm">
-              <div className="flex justify-between gap-6">
-                <dt className="text-muted-foreground">Roofline (loans outstanding)</dt>
-                <dd className="font-medium">{formatMoney(loansOutstanding)}</dd>
-              </div>
-              <div className="flex justify-between gap-6">
-                <dt className="text-muted-foreground">Assets (exc. house &amp; KiwiSaver)</dt>
-                <dd className="font-medium">{formatMoney(assetsExHouse)}</dd>
-              </div>
-              <div className="flex justify-between gap-6">
-                <dt className="text-muted-foreground">Less credit cards</dt>
-                <dd className="font-medium">−{formatMoney(creditCardsOutstanding)}</dd>
-              </div>
-              <div className="flex justify-between gap-6 border-t pt-1">
-                <dt className="text-muted-foreground">Sea level</dt>
-                <dd
-                  className={`font-medium ${seaLevel < 0 ? "text-negative" : "text-positive"}`}
-                >
-                  {formatMoney(seaLevel)}
-                </dd>
-              </div>
-            </dl>
+            {/* Two separate sums, grouped so each visibly adds up:
+                assets − cards = sea level, then sea vs roofline. The
+                roofline is the target to beat, not part of the sea sum. */}
+            <div className="space-y-3 text-sm">
+              <dl className="space-y-1">
+                <div className="flex justify-between gap-6">
+                  <dt className="text-muted-foreground">
+                    Assets (exc. house &amp; KiwiSaver)
+                  </dt>
+                  <dd className="font-medium tabular-nums">{formatMoney(assetsExHouse)}</dd>
+                </div>
+                <div className="flex justify-between gap-6">
+                  <dt className="pl-4 text-muted-foreground">− Less credit cards</dt>
+                  <dd className="font-medium tabular-nums">
+                    −{formatMoney(creditCardsOutstanding)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-6 border-t pt-1">
+                  <dt className="font-medium">= Sea level</dt>
+                  <dd
+                    className={`font-semibold tabular-nums ${seaLevel < 0 ? "text-negative" : "text-positive"}`}
+                  >
+                    {formatMoney(seaLevel)}
+                  </dd>
+                </div>
+              </dl>
+              {!mortgageFree && (
+                <dl className="space-y-1">
+                  {/* Order flips so the subtraction always reads top-down:
+                      roofline − sea = still to go, or sea − roofline =
+                      surplus once covered. */}
+                  <div className="flex justify-between gap-6">
+                    <dt className="text-muted-foreground">
+                      {covered ? "Sea level" : "Roofline to beat (loans)"}
+                    </dt>
+                    <dd className="font-medium tabular-nums">
+                      {formatMoney(covered ? seaLevel : loansOutstanding)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-6">
+                    <dt className="pl-4 text-muted-foreground">
+                      {covered ? "− Roofline (loans)" : "− Sea level"}
+                    </dt>
+                    <dd className="font-medium tabular-nums">
+                      {formatMoney(covered ? -loansOutstanding : -seaLevel)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-6 border-t pt-1">
+                    <dt className="font-medium">
+                      {covered ? "= Surplus above the roof" : "= Still to go"}
+                    </dt>
+                    <dd
+                      className={`font-semibold tabular-nums ${covered ? "text-positive" : ""}`}
+                    >
+                      {formatMoney(covered ? -toGo : toGo)}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </div>
           </div>
         </div>
       </CardContent>
