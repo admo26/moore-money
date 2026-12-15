@@ -55,14 +55,14 @@ export function HouseVsAssetsCard({
   ].join(" ");
 
   const summary = mortgageFree
-    ? `No loan balances outstanding. Sea level ${formatMoney(seaLevel)} from assets excluding the house and KiwiSaver, minus credit cards.`
-    : `Sea level ${formatMoney(seaLevel)} against ${formatMoney(loansOutstanding)} in loans outstanding — ${percent?.toFixed(1)}% of the mortgage covered${covered ? ", mortgage covered" : `, ${formatMoney(toGo)} to go`}.`;
+    ? `No loans outstanding. Net assets ${formatMoney(seaLevel)}.`
+    : `Net assets ${formatMoney(seaLevel)}, loans ${formatMoney(loansOutstanding)}, ${percent?.toFixed(1)}% covered.`;
 
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
-          House vs sea level
+          Assets vs loans
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -120,17 +120,10 @@ export function HouseVsAssetsCard({
             {mortgageFree ? (
               <>
                 <div className="text-2xl font-semibold text-positive">Mortgage-free</div>
-                <p className="text-sm text-muted-foreground">
-                  No loan balances outstanding — the sea has no house to cover.
-                </p>
               </>
             ) : covered ? (
               <>
                 <div className="text-2xl font-semibold text-positive">Mortgage covered</div>
-                <p className="text-sm text-muted-foreground">
-                  The sea has overtopped the roof: assets alone could clear the loans, with{" "}
-                  {formatMoney(-toGo)} to spare.
-                </p>
               </>
             ) : (
               <>
@@ -138,11 +131,8 @@ export function HouseVsAssetsCard({
                   {percent !== null && percent < 10
                     ? percent.toFixed(1)
                     : Math.round(percent ?? 0)}
-                  % of the mortgage covered
+                  % covered
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {formatMoney(toGo)} to go until the sea reaches the roofline.
-                </p>
               </>
             )}
             {/* Two separate sums, grouped so each visibly adds up:
@@ -157,13 +147,13 @@ export function HouseVsAssetsCard({
                   <dd className="font-medium tabular-nums">{formatMoney(assetsExHouse)}</dd>
                 </div>
                 <div className="flex justify-between gap-6">
-                  <dt className="pl-4 text-muted-foreground">− Less credit cards</dt>
+                  <dt className="pl-4 text-muted-foreground">− Credit cards</dt>
                   <dd className="font-medium tabular-nums">
                     −{formatMoney(creditCardsOutstanding)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-6 border-t pt-1">
-                  <dt className="font-medium">= Sea level</dt>
+                  <dt className="font-medium">= Net assets</dt>
                   <dd
                     className={`font-semibold tabular-nums ${seaLevel < 0 ? "text-negative" : "text-positive"}`}
                   >
@@ -178,7 +168,7 @@ export function HouseVsAssetsCard({
                       surplus once covered. */}
                   <div className="flex justify-between gap-6">
                     <dt className="text-muted-foreground">
-                      {covered ? "Sea level" : "Roofline to beat (loans)"}
+                      {covered ? "Net assets" : "Loans"}
                     </dt>
                     <dd className="font-medium tabular-nums">
                       {formatMoney(covered ? seaLevel : loansOutstanding)}
@@ -186,7 +176,7 @@ export function HouseVsAssetsCard({
                   </div>
                   <div className="flex justify-between gap-6">
                     <dt className="pl-4 text-muted-foreground">
-                      {covered ? "− Roofline (loans)" : "− Sea level"}
+                      {covered ? "− Loans" : "− Net assets"}
                     </dt>
                     <dd className="font-medium tabular-nums">
                       {formatMoney(covered ? -loansOutstanding : -seaLevel)}
@@ -194,7 +184,7 @@ export function HouseVsAssetsCard({
                   </div>
                   <div className="flex justify-between gap-6 border-t pt-1">
                     <dt className="font-medium">
-                      {covered ? "= Surplus above the roof" : "= Still to go"}
+                      {covered ? "= Surplus" : "= Still to go"}
                     </dt>
                     <dd
                       className={`font-semibold tabular-nums ${covered ? "text-positive" : ""}`}
