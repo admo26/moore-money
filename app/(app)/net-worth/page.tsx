@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { CountUpMoney } from "@/components/ui/count-up-money";
+import { HouseVsAssetsCard } from "@/components/house-vs-assets-card";
 import { StaggerGrid } from "@/components/ui/motion/stagger-grid";
 import { formatMoney } from "@/lib/format";
 import { accountClass, isRetirementAccount } from "@/lib/accounts/classify";
@@ -74,6 +75,22 @@ export default async function NetWorthPage() {
   const netWorth = totalAssets + totalLiabilities;
   const isEmpty = accountRows.length === 0 && holdingRows.length === 0;
 
+  // House-vs-sea-level chart: roofline is loan balances only (credit cards
+  // churn monthly, so they count against the sea instead); the sea is
+  // assets excluding the property holding and KiwiSaver. Liability
+  // balances are stored negative, hence the sign flip.
+  const loansOutstanding = -sumBalance(
+    liabilityAccounts.filter((a) => a.type.toUpperCase() === "LOAN")
+  );
+  const creditCardsOutstanding = -sumBalance(
+    liabilityAccounts.filter((a) => a.type.toUpperCase() === "CREDITCARD")
+  );
+  const assetsExHouse =
+    sumBalance(nonRetirementAssetAccounts) +
+    holdingsWithValue
+      .filter((h) => h.holding.type !== "property")
+      .reduce((sum, h) => sum + (h.valueNzd ?? 0), 0);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -109,6 +126,12 @@ export default async function NetWorthPage() {
               </div>
             </CardContent>
           </Card>
+
+          <HouseVsAssetsCard
+            loansOutstanding={loansOutstanding}
+            assetsExHouse={assetsExHouse}
+            creditCardsOutstanding={creditCardsOutstanding}
+          />
 
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
