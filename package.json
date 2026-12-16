@@ -21,6 +21,7 @@
     "@react-aria/utils": "^3.34.1",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
+    "@vercel/analytics": "^2.0.1",
     "ai": "^7.0.37",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
