@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { isDarkTheme } from "@/lib/theme";
 import "./globals.css";
 
@@ -65,6 +66,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body data-ui="heroui" className="min-h-full flex flex-col">
         {children}
         <Toaster position="bottom-right" />
+        <SpeedInsights />
       </body>
     </html>
   );
