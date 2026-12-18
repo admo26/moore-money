@@ -15,7 +15,12 @@ import { formatMoney } from "@/lib/format";
  * everything that could theoretically clear those loans: non-retirement
  * asset accounts plus stock/crypto holdings, excluding the property
  * holding itself and KiwiSaver (locked away), minus credit card balances.
- * Fully lit (roof included) means assets alone cover the loans.
+ * Fully lit (roof included) means assets alone cover the loans. Past
+ * that point a sun rises above the roof: its level uses the same scale
+ * (roof peak = 100% covered, sun level = net assets ÷ loans), with a
+ * dotted line at the sun's level labelled with the exact surplus. The
+ * sun's position is capped at 200% covered so it stays in frame; the
+ * label and the sums beside the chart always show the exact amount.
  *
  * The house is a fixed height, so the fill is a proportion
  * (net assets ÷ loans), not dollars-to-pixels: as the mortgage shrinks,
@@ -42,15 +47,26 @@ export function HouseVsAssetsCard({
 
   // SVG geometry: ground line to roof peak is the "house height" the
   // light fills, clipped inside the house silhouette (walls + roof).
-  const groundY = 212;
-  const peakY = 52;
+  // The house is shorter than the canvas so there is headroom above the
+  // roof for the sun: at the same scale, 200% covered puts the sun one
+  // full house-height above the peak.
+  const groundY = 235;
+  const peakY = 130;
   const houseHeight = groundY - peakY;
   const fillRatio = mortgageFree ? 1 : Math.min(Math.max(ratio, 0), 1);
   const fillHeight = fillRatio * houseHeight;
   const fullyLit = mortgageFree || covered;
-  // Window centre sits at y=144; it glows once the light reaches it.
-  const windowLit = fillRatio >= (groundY - 144) / houseHeight;
-  const silhouette = `M 94 ${groundY} L 94 105 L 160 ${peakY} L 226 105 L 226 ${groundY} Z`;
+  // Window centre sits at y=191; it glows once the light reaches it.
+  const windowLit = fillRatio >= (groundY - 191) / houseHeight;
+  const silhouette = `M 94 ${groundY} L 94 165 L 160 ${peakY} L 226 165 L 226 ${groundY} Z`;
+  // Sun level: same scale as the fill, so the gap between the roof peak
+  // and the dotted line is the surplus as a proportion of the loans.
+  // Position capped at 200% covered; the label stays exact.
+  const surplus = netAssets - loansOutstanding;
+  const showSun = covered && surplus > 0;
+  const sunRatio = Math.min(ratio, 2);
+  const sunY = groundY - sunRatio * houseHeight;
+  const sunCapped = ratio > 2;
   const reduceMotion = useReducedMotion();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const clipId = `house-clip-${uid}`;
@@ -58,7 +74,9 @@ export function HouseVsAssetsCard({
 
   const summary = mortgageFree
     ? `No loans outstanding. Net assets ${formatMoney(netAssets)}.`
-    : `Net assets ${formatMoney(netAssets)}, loans ${formatMoney(loansOutstanding)}, ${percent?.toFixed(1)}% covered.`;
+    : covered
+      ? `Net assets ${formatMoney(netAssets)}, loans ${formatMoney(loansOutstanding)}, ${percent?.toFixed(1)}% covered, surplus ${formatMoney(surplus)} above the loans.`
+      : `Net assets ${formatMoney(netAssets)}, loans ${formatMoney(loansOutstanding)}, ${percent?.toFixed(1)}% covered.`;
 
   return (
     <Card>
@@ -70,7 +88,7 @@ export function HouseVsAssetsCard({
       <CardContent>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <svg
-            viewBox="0 0 320 232"
+            viewBox="0 0 320 255"
             role="img"
             aria-label={summary}
             className="mx-auto w-full max-w-sm shrink-0 sm:mx-0 sm:w-72"
@@ -111,20 +129,84 @@ export function HouseVsAssetsCard({
                 />
               </g>
             )}
-            {/* Short rays around the roof when fully lit */}
-            {fullyLit && (
+            {/* Short rays around the roof when fully lit but not yet
+                past it; once there is a surplus the sun takes over. */}
+            {fullyLit && !showSun && (
               <g
                 stroke="var(--chart-4)"
                 strokeWidth={2.5}
                 strokeLinecap="round"
                 opacity={0.65}
               >
-                <path d="M 160 22 L 160 36" />
-                <path d="M 96 44 L 104 56" />
-                <path d="M 224 44 L 216 56" />
-                <path d="M 58 92 L 72 98" />
-                <path d="M 262 92 L 248 98" />
+                <path d="M 160 100 L 160 114" />
+                <path d="M 96 122 L 104 134" />
+                <path d="M 224 122 L 216 134" />
+                <path d="M 58 160 L 72 166" />
+                <path d="M 262 160 L 248 166" />
               </g>
+            )}
+            {/* Sun at the surplus level, same scale as the house:
+                roof peak = loans, dotted line = net assets. */}
+            {showSun && (
+              <>
+                <motion.line
+                  x1={16}
+                  x2={304}
+                  stroke="var(--chart-4)"
+                  strokeWidth={2}
+                  strokeDasharray="2 6"
+                  strokeLinecap="round"
+                  opacity={0.8}
+                  initial={{ y1: peakY, y2: peakY }}
+                  animate={{ y1: sunY, y2: sunY }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { duration: 1.1, ease: "easeOut" }
+                  }
+                />
+                <motion.g
+                  initial={{ opacity: 0, y: peakY - sunY }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { duration: 1.1, ease: "easeOut" }
+                  }
+                >
+                  <g
+                    stroke="var(--chart-4)"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    opacity={0.8}
+                  >
+                    <path d={`M 160 ${sunY - 24} L 160 ${sunY - 18}`} />
+                    <path d={`M 136 ${sunY} L 142 ${sunY}`} />
+                    <path d={`M 178 ${sunY} L 184 ${sunY}`} />
+                    <path d={`M 143 ${sunY - 17} L 147 ${sunY - 13}`} />
+                    <path d={`M 177 ${sunY - 17} L 173 ${sunY - 13}`} />
+                  </g>
+                  <circle
+                    cx={160}
+                    cy={sunY}
+                    r={13}
+                    fill="#fbbf24"
+                    stroke="var(--chart-4)"
+                    strokeWidth={2.5}
+                  />
+                </motion.g>
+                <text
+                  x={304}
+                  y={sunY - 8}
+                  textAnchor="end"
+                  fontSize={12}
+                  fontWeight={600}
+                  fill="var(--muted-foreground)"
+                  className="tabular-nums"
+                >
+                  +{formatMoney(surplus)} surplus{sunCapped ? " (200%+)" : ""}
+                </text>
+              </>
             )}
             {/* House outline: roof peak = loans outstanding */}
             <g
@@ -134,20 +216,20 @@ export function HouseVsAssetsCard({
               strokeLinejoin="round"
               strokeLinecap="round"
             >
-              <path d={`M 78 118 L 160 ${peakY} L 242 118`} />
-              <path d={`M 94 104 L 94 ${groundY} L 226 ${groundY} L 226 104`} />
+              <path d={`M 78 173 L 160 ${peakY} L 242 173`} />
+              <path d={`M 94 164 L 94 ${groundY} L 226 ${groundY} L 226 164`} />
               {/* Door and window; window glows when the light reaches it */}
-              <path d={`M 146 ${groundY} L 146 166 L 174 166 L 174 ${groundY}`} />
+              <path d={`M 146 ${groundY} L 146 205 L 174 205 L 174 ${groundY}`} />
               <rect
-                x={108}
-                y={132}
-                width={24}
-                height={24}
+                x={110}
+                y={181}
+                width={20}
+                height={20}
                 rx={2}
                 fill={windowLit ? "var(--chart-4)" : "none"}
                 fillOpacity={windowLit ? 0.8 : undefined}
               />
-              <path d="M 120 132 L 120 156 M 108 144 L 132 144" strokeWidth={1.5} />
+              <path d="M 120 181 L 120 201 M 110 191 L 130 191" strokeWidth={1.5} />
             </g>
             {/* Ground */}
             <line
@@ -167,7 +249,9 @@ export function HouseVsAssetsCard({
               </>
             ) : covered ? (
               <>
-                <div className="text-2xl font-semibold text-positive">Mortgage covered</div>
+                <div className="text-2xl font-semibold text-positive">
+                  {Math.round(percent ?? 100)}% covered
+                </div>
               </>
             ) : (
               <>
