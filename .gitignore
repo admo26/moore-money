@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# jev bake-off results (household spending detail; keep local)
+jev-bakeoff-results.json
+jev-bakeoff-results.md
