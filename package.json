@@ -9,8 +9,7 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio",
-    "jev:bakeoff": "node scripts/jev-bakeoff.mjs"
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@heroui/react": "^3.2.4",
