@@ -12,6 +12,15 @@ function sleep(ms: number) {
 /** Give Akahu's async refresh a moment to land before we read the data it triggers. */
 const REFRESH_SETTLE_MS = 8000;
 
+/**
+ * Re-pull this many days behind the last high-water mark so delayed or
+ * backdated bank postings with timestamps earlier than the latest seen
+ * transaction aren't permanently skipped (Akahu's `start` is exclusive,
+ * and transaction upserts are idempotent).
+ */
+const SYNC_LOOKBACK_DAYS = 14;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 function toNumericString(n: number | undefined | null): string | null {
   return n === undefined || n === null ? null : n.toString();
 }
@@ -148,7 +157,7 @@ export async function runSync(): Promise<SyncResult> {
     // history at all, and Amex-style connections whose transactions don't
     // carry a running balance. This is what the net-worth trend is built on.
     const snapshotRows = akahuAccounts
-      .filter((a) => a.balance?.current !== undefined)
+      .filter((a) => a.balance?.current != null)
       .map((a) => ({
         accountId: a._id,
         capturedOn: startedAt.toISOString().slice(0, 10),
@@ -165,7 +174,10 @@ export async function runSync(): Promise<SyncResult> {
         });
     }
 
-    const akahuTransactions = await getTransactions({ start: since });
+    const start = since
+      ? new Date(since.getTime() - SYNC_LOOKBACK_DAYS * MS_PER_DAY)
+      : undefined;
+    const akahuTransactions = await getTransactions({ start });
     if (akahuTransactions.length > 0) {
       // Batch to stay well under any single-statement parameter limits.
       const BATCH_SIZE = 500;

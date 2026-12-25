@@ -1,12 +1,20 @@
-import { and, eq, gte, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { accountBalanceSnapshots, accounts, categories, transactions } from "@/lib/db/schema";
 import { INVESTMENT_ACCOUNT_TYPES, NON_SPEND_CATEGORY_NAMES } from "./constants";
+import { upperDateBound } from "./date-params";
+
+function toUpperDateCondition(to: string) {
+  const bound = upperDateBound(to);
+  return bound.exclusive
+    ? lt(transactions.date, bound.date)
+    : lte(transactions.date, bound.date);
+}
 
 export interface StatementRow {
   name: string;
   amount: number;
-  /** Filter value for the Transactions page's categoryId param. */
+  /** Filter value for the Transactions page's categoryIds param. */
   categoryFilter: string;
 }
 
@@ -37,7 +45,7 @@ export async function getIncomeExpenseReport(from: string, to: string): Promise<
     .where(
       and(
         gte(transactions.date, new Date(from)),
-        lte(transactions.date, new Date(to)),
+        toUpperDateCondition(to),
         or(isNull(categories.name), notInArray(categories.name, NON_SPEND_CATEGORY_NAMES))
       )
     )
@@ -143,7 +151,7 @@ export async function getCashflowStatement(from: string, to: string): Promise<Ca
       .where(
         and(
           gte(transactions.date, new Date(from)),
-          lte(transactions.date, new Date(to)),
+          toUpperDateCondition(to),
           sql`upper(${accounts.type}) not in (${sql.join(
             investmentTypes.map((t) => sql`${t}`),
             sql`, `

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   accounts,
@@ -15,6 +15,7 @@ import { SyncButton } from "@/components/sync-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { formatRelativeTime } from "@/lib/format";
+import { upperDateBound } from "@/lib/reports/date-params";
 
 interface SearchParams {
   [key: string]: string | undefined;
@@ -77,7 +78,12 @@ async function loadData(params: SearchParams) {
   }
 
   if (params.from) conditions.push(gte(transactions.date, new Date(params.from)));
-  if (params.to) conditions.push(lte(transactions.date, new Date(params.to)));
+  if (params.to) {
+    const bound = upperDateBound(params.to);
+    conditions.push(
+      bound.exclusive ? lt(transactions.date, bound.date) : lte(transactions.date, bound.date)
+    );
+  }
   if (params.minAmount) conditions.push(gte(transactions.amount, params.minAmount));
   if (params.maxAmount) conditions.push(lte(transactions.amount, params.maxAmount));
   if (params.q) {

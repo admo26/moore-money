@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, ilike, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, isNull, lt, lte, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { accounts, transactions } from "@/lib/db/schema";
+import { upperDateBound } from "@/lib/reports/date-params";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -25,7 +26,12 @@ export async function listTransactions(args: ListTransactionsArgs) {
     conditions.push(eq(transactions.categoryId, args.categoryId));
   }
   if (args.dateFrom) conditions.push(gte(transactions.date, new Date(args.dateFrom)));
-  if (args.dateTo) conditions.push(lte(transactions.date, new Date(args.dateTo)));
+  if (args.dateTo) {
+    const bound = upperDateBound(args.dateTo);
+    conditions.push(
+      bound.exclusive ? lt(transactions.date, bound.date) : lte(transactions.date, bound.date)
+    );
+  }
   if (args.minAmount) conditions.push(gte(transactions.amount, args.minAmount));
   if (args.maxAmount) conditions.push(lte(transactions.amount, args.maxAmount));
   if (args.search) {

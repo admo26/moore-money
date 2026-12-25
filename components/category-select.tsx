@@ -9,7 +9,7 @@ import { setTransactionCategory } from "@/app/(app)/transactions/actions";
 import { applyRuleRetroactively, createRuleFromValues } from "@/app/(app)/rules/actions";
 import type { Category } from "@/lib/db/schema";
 
-/** Sentinel key for "no category" — matches the ?categoryId=uncategorised convention used elsewhere in this app. */
+/** Sentinel key for "no category" — matches the ?categoryIds=uncategorised convention used elsewhere in this app. */
 const UNCATEGORISED = "uncategorised";
 
 export function CategorySelect({

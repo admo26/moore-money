@@ -22,7 +22,7 @@ function StatementRows({
       {rows.map((row) => (
         <Link
           key={row.categoryFilter}
-          href={`/transactions?categoryId=${row.categoryFilter}&from=${from}&to=${to}`}
+          href={`/transactions?categoryIds=${row.categoryFilter}&from=${from}&to=${to}`}
           className="flex items-center justify-between rounded-md py-1.5 text-sm hover:bg-accent"
         >
           <span>{row.name}</span>

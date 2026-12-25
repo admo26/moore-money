@@ -60,7 +60,11 @@ export async function updateRule(
   }
 
   const set: { pattern?: string; categoryId?: number; priority?: number } = {};
-  if (patch.pattern !== undefined) set.pattern = patch.pattern.trim();
+  if (patch.pattern !== undefined) {
+    const trimmed = patch.pattern.trim();
+    if (!trimmed) return { ok: false, error: "A pattern is required." };
+    set.pattern = trimmed;
+  }
   if (patch.categoryId !== undefined) set.categoryId = patch.categoryId;
   if (patch.priority !== undefined) set.priority = patch.priority;
 
