@@ -31,7 +31,7 @@ export function CategorySpendChart({
   const barsHeight = Math.max(160, data.length * 36);
 
   function handleClick(entry: CategorySpend) {
-    router.push(`/transactions?categoryId=${entry.categoryFilter}&from=${from}&to=${to}`);
+    router.push(`/transactions?categoryIds=${entry.categoryFilter}&from=${from}&to=${to}`);
   }
 
   return (

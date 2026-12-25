@@ -100,7 +100,7 @@ export function CategoryTrendChart({
 
   function goToTransactions(categoryFilter: string, month: string) {
     const { from, to } = monthRange(month);
-    router.push(`/transactions?categoryId=${categoryFilter}&from=${from}&to=${to}`);
+    router.push(`/transactions?categoryIds=${categoryFilter}&from=${from}&to=${to}`);
   }
 
   const defaultSelected = useMemo(() => {

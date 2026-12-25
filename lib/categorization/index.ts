@@ -35,6 +35,7 @@ async function bulkAssignCategories(assignments: Assignment[], source: CategoryS
       SET category_id = v.category_id, category_source = ${source}, updated_at = now()
       FROM (VALUES ${values}) AS v(id, category_id)
       WHERE t.id = v.id
+        AND (t.category_source IS NULL OR t.category_source <> 'manual')
     `);
   }
 }
