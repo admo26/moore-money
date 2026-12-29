@@ -114,7 +114,7 @@ const handler = createMcpHandler((server) => {
       return result.ok ? textResult(result.data) : errorResult(result.error);
     }
   );
-}, {}, { basePath: "/api" });
+});
 
 const authHandler = withMcpAuth(
   handler,
